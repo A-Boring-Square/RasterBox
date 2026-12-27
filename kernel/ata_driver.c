@@ -62,10 +62,6 @@ static inline void OutswBuffer(uint16_t port, const void *addr, size_t word_coun
     __asm__ volatile ("rep outsw" : "+S"(addr), "+c"(word_count) : "d"(port) : "memory");
 }
 
-static inline uint64_t DiskGetFirstFreeLba(void) {
-    return DISK_KERNEL_START_LBA + (uint64_t)BOOT_INFO->kernel_sectors;
-}
-
 static void AtaIoWait(uint16_t ctrl_base) {
     inb(ctrl_base);
     inb(ctrl_base);

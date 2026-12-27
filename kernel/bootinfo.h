@@ -53,3 +53,7 @@ typedef struct __attribute__((packed)) {
 
 // global read only pointer available to any kernel file
 #define BOOT_INFO ((const RasterBootInfo*)BOOT_INFO_VIRT_ADDR)
+
+static inline uint64_t DiskGetFirstFreeLba(void) {
+    return DISK_KERNEL_START_LBA + (uint64_t)BOOT_INFO->kernel_sectors;
+}
