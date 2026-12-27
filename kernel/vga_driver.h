@@ -84,6 +84,20 @@ typedef struct __attribute__((packed)) {
 } VgaColor;
 
 /*
+bitmap font descriptor for custom program fonts
+each character glyph is stored row-by-row (1 byte per row for widths <= 8,
+or ceil(width / 8) bytes per row for wider glyphs)
+*/
+typedef struct {
+    const uint8_t *glyphs; // Pointer to raw 1-bpp glyph bitmap data
+    uint8_t first_char; // First ASCII character code in the table (e.g., 32 for ' ')
+    uint8_t char_count; // Number of characters included (e.g., 64 or 96)
+    uint8_t width; // Glyph width in pixels (e.g., 8)
+    uint8_t height; // Glyph height in pixels (e.g., 8 or 16)
+    uint8_t uppercase_only; // If 1, folds 'a'-'z' to 'A'-'Z' automatically
+} VgaFont;
+
+/*
 initialize the VGA driver
 */
 void VGAInit(void);
@@ -114,6 +128,16 @@ void VGALoadPalette(const VgaColor *colors, uint8_t start_index, size_t count);
 reset the palette to the VGA driver system palette
 */
 void VGAResetSystemPallete(void);
+
+/*
+replace the active bitmap font used by `VGADrawChar`, `VGADrawText`, and `VGADrawTextCentered`
+*/
+void VGASetFont(const VgaFont *font);
+
+/*
+reset the active bitmap font back to the built in 8x8 system font
+*/
+void VGAResetSystemFont(void);
 
 /*
 draw a pixel with the color defined for the color palette slot

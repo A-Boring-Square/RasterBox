@@ -97,6 +97,18 @@ static const uint8_t FONT[64][8] = {
     {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF}, // '_' (95)
 };
 
+// built-in 8x8 system font descriptor
+static const VgaFont SystemBaseFont = {
+    .glyphs = &FONT[0][0],
+    .first_char = 32,
+    .char_count = 64,
+    .width = 8,
+    .height = 8,
+    .uppercase_only = 1
+};
+
+static const VgaFont *active_font = &SystemBaseFont;
+
 // system default pallet
 static const VgaColor SystemBasePallete[8] = {
     {10, 10, 18}, // VGA_DRIVER_SYSTEM_COLOR_BLACK
@@ -169,9 +181,22 @@ void VGAResetSystemPalette(void) {
     }
 }
 
+void VGASetFont(const VgaFont *font) {
+    if (!font || !font->glyphs || font->char_count == 0 || font->width == 0 || font->height == 0) {
+        return;
+    }
+
+    active_font = font;
+}
+
+void VGAResetSystemFont(void) {
+    active_font = &SystemBaseFont;
+}
+
 void VGAInit(void) {
     VGAEnterModeX320x240();
     VGAResetSystemPalette();
+    VGAResetSystemFont();
     VGAClear(VGA_DRIVER_SYSTEM_COLOR_BLACK);
     VGAFlip();
 }
@@ -196,9 +221,7 @@ void VGAFlip(void) {
         for (size_t i = 0; i < plane_bytes; i++) {
             dst[i] = src[i * 4];
         }
-    
     }
-
 }
 
 void VGAPutPixel(int x, int y, uint8_t color) {
@@ -215,7 +238,6 @@ void VGADrawRect(int x, int y, int w, int h, uint8_t color) {
     }
 
     // clip once against screen edges
-
     int x0 = x < 0 ? 0 : x;
     int y0 = y < 0 ? 0 : y;
     int x1 = (x + w > VGA_WIDTH)  ? VGA_WIDTH  : (x + w);
@@ -229,59 +251,64 @@ void VGADrawRect(int x, int y, int w, int h, uint8_t color) {
     }
 
     // fill contiguous scanline spans directly
-
     uint8_t *row_ptr = &backbuffer[y0 * VGA_WIDTH + x0];
     
     for (int row = 0; row < clipped_h; row++) {
         memset(row_ptr, color, (size_t)clipped_w);
         row_ptr += VGA_WIDTH;
     }
-
 }
 
 void VGADrawChar(int x, int y, char c, uint8_t fg, uint8_t bg) {
-    if (c >= 'a' && c <= 'z') {
-        c -= 32;
+    const VgaFont *f = active_font;
+    uint8_t ch = (uint8_t)c;
+
+    if (f->uppercase_only && ch >= 'a' && ch <= 'z') {
+        ch -= 32;
     }
 
-    if (c < 32 || c > 95) {
-        c = '?';
+    if (ch < f->first_char || ch >= (uint8_t)(f->first_char + f->char_count)) {
+        ch = ('?' >= f->first_char && '?' < f->first_char + f->char_count) ? '?' : f->first_char;
     }
 
-    const uint8_t *glyph = FONT[(uint8_t)c - 32];
+    size_t bytes_per_row = (size_t)((f->width + 7) / 8);
+    size_t glyph_stride = bytes_per_row * f->height;
+    const uint8_t *glyph = f->glyphs + ((size_t)(ch - f->first_char) * glyph_stride);
 
-    for (int row = 0; row < 8; row++) {
-        uint8_t bits = glyph[row];
+    for (int row = 0; row < f->height; row++) {
+        const uint8_t *row_bytes = glyph + (row * bytes_per_row);
 
-        for (int col = 0; col < 8; col++) {
-            if (bits & (0x80 >> col)) {
+        for (int col = 0; col < f->width; col++) {
+            uint8_t bit = row_bytes[col >> 3] & (0x80 >> (col & 7));
+
+            if (bit) {
                 VGAPutPixel(x + col, y + row, fg);
-            
             }
-
             else if (bg != VGA_DRIVER_SYSTEM_COLOR_TRANSPARENT) {
                 VGAPutPixel(x + col, y + row, bg);
             }
-        
         }
-    
     }
-
 }
 
 void VGADrawText(int x, int y, const char *str, uint8_t fg, uint8_t bg) {
+    if (!str) {
+        return;
+    }
+
     int cursor_x = x;
     int cursor_y = y;
+    int step_x = active_font->width;
+    int step_y = active_font->height + 2;
 
     while (*str) {
         if (*str == '\n') {
             cursor_x = x;
-            cursor_y += 10;
+            cursor_y += step_y;
         }
-        
         else {
             VGADrawChar(cursor_x, cursor_y, *str, fg, bg);
-            cursor_x += 8;
+            cursor_x += step_x;
         }
 
         str++;
@@ -293,6 +320,10 @@ void VGADrawTextCentered(int cx, int cy, const char *str, uint8_t fg, uint8_t bg
         return;
     }
 
+    int glyph_w = active_font->width;
+    int glyph_h = active_font->height;
+    int line_spacing = 2;
+
     // count total lines to center vertically around cy
     int line_count = 1;
 
@@ -300,7 +331,7 @@ void VGADrawTextCentered(int cx, int cy, const char *str, uint8_t fg, uint8_t bg
         if (*p == '\n') line_count++;
     }
 
-    int total_height = (line_count * 8) + ((line_count - 1) * 2);
+    int total_height = (line_count * glyph_h) + ((line_count - 1) * line_spacing);
     int cursor_y = cy - (total_height / 2);
 
     // draw each line centered horizontally around cx
@@ -313,10 +344,10 @@ void VGADrawTextCentered(int cx, int cy, const char *str, uint8_t fg, uint8_t bg
             line_len++;
         }
 
-        int cursor_x = cx - (line_len * 4); // (line_len * 8) / 2
+        int cursor_x = cx - ((line_len * glyph_w) / 2);
 
         for (int i = 0; i < line_len; i++) {
-            VGADrawChar(cursor_x + (i * 8), cursor_y, line_start[i], fg, bg);
+            VGADrawChar(cursor_x + (i * glyph_w), cursor_y, line_start[i], fg, bg);
         }
 
         if (line_start[line_len] == '\0') {
@@ -324,6 +355,6 @@ void VGADrawTextCentered(int cx, int cy, const char *str, uint8_t fg, uint8_t bg
         }
 
         line_start += line_len + 1;
-        cursor_y += 10;
+        cursor_y += glyph_h + line_spacing;
     }
 }
