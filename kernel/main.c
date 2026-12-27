@@ -27,8 +27,7 @@ SOFTWARE.
 
 #include "vga_driver.h"
 
-void kmain(RasterBootInfo *info) {
-    (void)info;
+void kmain(void) {
     VGAInit();
 
     VGAClear(VGA_DRIVER_SYSTEM_COLOR_BLACK);

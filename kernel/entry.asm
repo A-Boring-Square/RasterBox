@@ -26,8 +26,6 @@ extern __bss_start
 extern __bss_end
 
 _start:
-    push rdi ; save RasterBootInfo* (0xFFFFFFFF835F0000)
-
     ; enable x87 FPU & SSE/SSE2
     mov rax, cr0
     and ax, 0xFFFB ; clear CR0.EM (bit 2: disable FPU emulation)
@@ -47,7 +45,6 @@ _start:
     xor eax, eax
     rep stosb
 
-    pop rdi ; restore RasterBootInfo* into RDI
     call kmain
 
 .hang:

@@ -31,5 +31,5 @@ SECTIONS {
         *(.note*)
     }
 
-    ASSERT((. - KERNEL_VMA) <= 0x03200000, "RasterBox Error: Kernel exceeds 50 MB arena!")
+    ASSERT((. - KERNEL_VMA) <= 0x03200000, "RasterBox Error: Kernel exceeds 50 MB memory!")
 }
