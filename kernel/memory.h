@@ -19,11 +19,12 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
+
 #pragma once
 
 #include <stdint.h>
 #include <stddef.h>
-
+#include <stdbool.h>
 
 
 #define KERNEL_HEAP_START 0xFFFFFFFF83800000ULL
@@ -104,3 +105,9 @@ returns how much free space is
 available on the game heap
 */
 size_t GameHeapFreeBytes(void);
+
+/*
+run a boot time self test of the kernel and game heaps before other subsystems initialize;
+returns true if all checks pass, or sets *failed_step (1..6) and returns false on failure
+*/
+bool HeapSelfTest(int *failed_step);

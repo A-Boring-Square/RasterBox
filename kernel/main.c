@@ -18,20 +18,45 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
 */
+
 #include <stdint.h>
 #include <stddef.h>
+#include <stdbool.h>
 
 #include "bootinfo.h"
-
 #include "vga_driver.h"
+#include "memory.h"
+#include "panic.h"
+#include "timer.h"
+#include "gdt.h"
 
 void kmain(void) {
+    GdtInit();
     VGAInit();
+    VGAClear(VGA_DRIVER_SYSTEM_COLOR_BLACK);
+    TimerInit();
+
+    int failed_step = 0;
+
+    if (!HeapSelfTest(&failed_step)) {
+        char msg[32] = "HEAP SELF TEST FAILED (STEP 0)";
+        msg[28] = (char)('0' + failed_step);
+        KernelPanic(msg);
+    }
+    else {
+        VGADrawTextCentered(
+            VGA_DISPLAY_CENTER_WIDTH,
+            VGA_DISPLAY_CENTER_HEIGHT,
+            "Heap self test succeeded",
+            VGA_DRIVER_SYSTEM_COLOR_GREEN,
+            VGA_DRIVER_SYSTEM_COLOR_TRANSPARENT
+        );
+        VGAFlip();
+        TimerSleepMs(1500);
+    }
 
     VGAClear(VGA_DRIVER_SYSTEM_COLOR_BLACK);
-
     VGADrawTextCentered(
         VGA_DISPLAY_CENTER_WIDTH,
         VGA_DISPLAY_CENTER_HEIGHT,
@@ -43,6 +68,6 @@ void kmain(void) {
     VGAFlip();
 
     while (1) {
-        
+        __asm__ volatile ("hlt");
     }
 }

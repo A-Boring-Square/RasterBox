@@ -19,8 +19,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
-#include "memory.h"
 
+#include "memory.h"
+#include <stdbool.h>
 
 
 void *MemSet(void *dst, int c, size_t n) {
@@ -399,4 +400,101 @@ size_t KernelHeapFreeBytes(void) {
 
 size_t GameHeapFreeBytes(void) {
     return HeapFreeBytes(&GameHeap);
+}
+
+bool HeapSelfTest(int *failed_step) {
+    int step = 0;
+
+    HeapInit();
+
+    size_t k_initial = KernelHeapFreeBytes();
+    size_t g_initial = GameHeapFreeBytes();
+
+    // 1. Verify initial capacities (~32 MB & ~16 MB)
+    step = 1;
+    if (k_initial < 0x01FF0000ULL || g_initial < 0x00FF0000ULL) {
+        goto fail;
+    }
+
+    // 2. Allocate 3 adjacent blocks on Kernel Heap & verify non-overlapping writes
+    step = 2;
+    uint8_t *a = (uint8_t *)KMalloc(1024);
+    uint8_t *b = (uint8_t *)KMalloc(2048);
+    uint8_t *c = (uint8_t *)KMalloc(1024);
+    if (!a || !b || !c) goto fail;
+    if ((uintptr_t)a < KERNEL_HEAP_START || (uintptr_t)c >= KERNEL_HEAP_START + KERNEL_HEAP_SIZE) {
+        goto fail;
+    }
+
+    MemSet(a, 0xAA, 1024);
+    MemSet(b, 0xBB, 2048);
+    MemSet(c, 0xCC, 1024);
+    if (a[0] != 0xAA || a[1023] != 0xAA || b[0] != 0xBB || c[1023] != 0xCC) {
+        goto fail;
+    }
+
+    // 3. Test bidirectional coalescing (free middle B, then A, then C -> single 4KB+ block)
+    step = 3;
+    KFree(b);
+    KFree(a);
+    KFree(c);
+    if (KernelHeapFreeBytes() != k_initial) {
+        goto fail;
+    }
+
+    uint8_t *merged = (uint8_t *)KMalloc(4096);
+    if (merged != a) {
+        goto fail;
+    }
+    KFree(merged);
+
+    // 4. Test KCalloc zero-initialization & KRealloc data preservation
+    step = 4;
+    uint32_t *arr = (uint32_t *)KCalloc(64, sizeof(uint32_t));
+    if (!arr) goto fail;
+    for (int i = 0; i < 64; i++) {
+        if (arr[i] != 0) goto fail;
+        arr[i] = (uint32_t)(0x1000 + i);
+    }
+
+    uint32_t *arr_big = (uint32_t *)KRealloc(arr, 256 * sizeof(uint32_t));
+    if (!arr_big) goto fail;
+    for (int i = 0; i < 64; i++) {
+        if (arr_big[i] != (uint32_t)(0x1000 + i)) goto fail;
+    }
+    KFree(arr_big);
+
+    // 5. Test Game Heap isolation & cross-arena rejection
+    step = 5;
+    uint8_t *g1 = (uint8_t *)GMalloc(4096);
+    uint8_t *g2 = (uint8_t *)GMalloc(8192);
+    if (!g1 || !g2) goto fail;
+    if ((uintptr_t)g1 < GAME_HEAP_START || (uintptr_t)g2 >= GAME_HEAP_START + GAME_HEAP_SIZE) {
+        goto fail;
+    }
+
+    size_t g_before = GameHeapFreeBytes();
+    KFree(g1);
+    if (GameHeapFreeBytes() != g_before) {
+        goto fail;
+    }
+
+    // 6. Test GameHeapReset() one-shot wipe & reclaim
+    step = 6;
+    MemSet(g1, 0x55, 4096);
+    GameHeapReset();
+    if (GameHeapFreeBytes() != g_initial || g1[0] != 0) {
+        goto fail;
+    }
+
+    if (KernelHeapFreeBytes() != k_initial) {
+        goto fail;
+    }
+
+    if (failed_step) *failed_step = 0;
+    return true;
+
+fail:
+    if (failed_step) *failed_step = step;
+    return false;
 }
