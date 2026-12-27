@@ -1,3 +1,23 @@
+; Copyright (c) 2026 A-Boring-Square
+;
+; Permission is hereby granted, free of charge, to any person obtaining a copy
+; of this software and associated documentation files (the "Software"), to deal
+; in the Software without restriction, including without limitation the rights
+; to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+; copies of the Software, and to permit persons to whom the Software is
+; furnished to do so, subject to the following conditions:
+;
+; The above copyright notice and this permission notice shall be included in all
+; copies or substantial portions of the Software.
+;
+; THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+; IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+; FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+; AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+; LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+; OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+; SOFTWARE.
+
 [BITS 16]
 [ORG 0x8000]
 
@@ -5,21 +25,21 @@
 %define KERNEL_SECTORS 2048
 %endif
 
-KERNEL_START_LBA   equ 17
-KERNEL_PHYS_BASE   equ 0x02000000       ; 32 MB physical
-KERNEL_VIRT_BASE   equ 0xFFFFFFFF80000000
-KERNEL_SIZE        equ 0x03200000       ; 50 MB
+KERNEL_START_LBA equ 17
+KERNEL_PHYS_BASE equ 0x02000000 ; 32 MB physical
+KERNEL_VIRT_BASE equ 0xFFFFFFFF80000000
+KERNEL_SIZE equ 0x03200000 ; 50 MB
 
-KERNEL_MMIO_VIRT   equ 0xFFFFFFFF83200000 ; Phys 0x00000000..0x001FFFFF (VGA at +0xA0000)
-BOOT_INFO_PHYS     equ 0x003F0000
-BOOT_INFO_VIRT     equ 0xFFFFFFFF835F0000
+KERNEL_MMIO_VIRT equ 0xFFFFFFFF83200000 ; phys 0x00000000..0x001FFFFF (VGA at +0xA0000)
+BOOT_INFO_PHYS equ 0x003F0000
+BOOT_INFO_VIRT equ 0xFFFFFFFF835F0000
 
-GAME_PHYS_BASE     equ 0x00400000       ; 4 MB physical
-GAME_SIZE          equ 0x01400000       ; 20 MB
+GAME_PHYS_BASE equ 0x00400000 ; 4 MB physical
+GAME_SIZE equ 0x01400000 ; 20 MB
 
-PML4_BASE          equ 0x10000          ; 64 KB physical
-BOUNCE_SEG         equ 0x2000          ; 0x20000 physical (32 KB buffer)
-BOUNCE_PHYS        equ 0x00020000
+PML4_BASE equ 0x10000 ; 64 KB physical
+BOUNCE_SEG equ 0x2000 ; 0x20000 physical (32 KB buffer)
+BOUNCE_PHYS equ 0x00020000
 
 stage2_start:
     cli
@@ -32,15 +52,15 @@ stage2_start:
 
     mov [boot_drive], dl
 
-    ; 1. Enable A20 Gate
+    ; enable A20 Gate
     call enable_a20
     jc err_a20
 
-    ; 2. Verify E820 Memory Map has >= 82 MB usable RAM
+    ; verify E820 memory map has >= 82 MB usable RAM
     call verify_ram
     jc err_ram
 
-    ; 3. Load flat kernel.bin from Disk -> 0x20000 -> 0x02000000 (32 MB)
+    ; load flat kernel.bin from Disk -> 0x20000 -> 0x02000000 (32 MB)
     mov dword [current_lba], KERNEL_START_LBA
     mov dword [sectors_left], KERNEL_SECTORS
     mov edi, KERNEL_PHYS_BASE
@@ -58,7 +78,7 @@ stage2_start:
     mov [dap_count], ax
     mov ebx, [current_lba]
     mov [dap_lba], ebx
-    mov dword [dap_lba + 4], 0
+    mov dword [dap_lba+4], 0
 
     xor ax, ax
     mov ds, ax
@@ -69,9 +89,9 @@ stage2_start:
     jc err_disk
 
     movzx ecx, word [dap_count]
-    shl ecx, 7                         ; sectors * 512 / 4 = dwords
+    shl ecx, 7 ; sectors * 512 / 4 = dwords
     mov esi, BOUNCE_PHYS
-    call unreal_memcpy32               ; Advances EDI automatically
+    call unreal_memcpy32 ; advances EDI automatically
 
     movzx eax, word [dap_count]
     add [current_lba], eax
@@ -79,21 +99,17 @@ stage2_start:
     jmp .load_loop
 
 .load_done:
-    ; 4. Set Standard VGA Mode 13h (320x200, 256-color linear at phys 0xA0000)
+    ; set Standard VGA mode 13h (320x200, 256  color linear at phys 0xA0000)
     mov ax, 0x0013
     int 0x10
 
-    ; 5. Enter 32-Bit Protected Mode cleanly
+    ; enter 32 bit protected Mode
     cli
     lgdt [gdt32_desc]
     mov eax, cr0
     or eax, 1
     mov cr0, eax
     jmp dword 0x08:pm32_entry
-
-; ==============================================================================
-; 16-Bit Real Mode Helpers
-; ==============================================================================
 
 enable_a20:
     call check_a20
@@ -151,16 +167,16 @@ verify_ram:
     jc .fail
     cmp eax, 0x534D4150
     jne .fail
-    cmp dword [di + 16], 1
+    cmp dword [di+16], 1
     jne .cont
-    cmp dword [di + 4], 0
+    cmp dword [di+4], 0
     jne .cont
-    cmp dword [di + 0], GAME_PHYS_BASE
+    cmp dword [di+0], GAME_PHYS_BASE
     ja .cont
-    mov eax, [di + 0]
-    mov edx, [di + 4]
-    add eax, [di + 8]
-    adc edx, [di + 12]
+    mov eax, [di+0]
+    mov edx, [di+4]
+    add eax, [di+8]
+    adc edx, [di+12]
     test edx, edx
     jnz .ok
     cmp eax, (KERNEL_PHYS_BASE + KERNEL_SIZE)
@@ -184,7 +200,7 @@ unreal_memcpy32:
     or al, 1
     mov cr0, eax
     jmp $+2
-    mov bx, 0x10                       ; 32-bit flat data selector
+    mov bx, 0x10 ; 32 bit flat data selector
     mov ds, bx
     mov es, bx
     and al, 0xFE
@@ -220,12 +236,10 @@ halt_msg:
     hlt
     jmp .halt
 
-; ==============================================================================
-; 32-Bit Protected Mode: Build BootInfo & Page Tables with Flat 32-Bit Pointers
-; ==============================================================================
+
 [BITS 32]
 pm32_entry:
-    mov ax, 0x10                       ; 32-bit flat data selector
+    mov ax, 0x10 ; 32 bit flat data selector
     mov ds, ax
     mov es, ax
     mov fs, ax
@@ -233,45 +247,45 @@ pm32_entry:
     mov ss, ax
     mov esp, 0x7C00
 
-    ; 1. Write RasterBootInfo at 0x003F0000
+    ; write RasterBootInfo at 0x003F0000
     mov edi, BOOT_INFO_PHYS
     xor eax, eax
     mov ecx, 16
     rep stosd
 
     mov edi, BOOT_INFO_PHYS
-    mov dword [edi + 0],  0x832A0000     ; vga_addr low  (0xFFFFFFFF832A0000)
-    mov dword [edi + 4],  0xFFFFFFFF     ; vga_addr high
-    mov dword [edi + 8],  320            ; width
-    mov dword [edi + 12], 200            ; height
-    mov dword [edi + 16], 320            ; pitch
-    mov dword [edi + 20], 8              ; bpp
-    mov dword [edi + 24], GAME_PHYS_BASE ; 0x00400000
-    mov dword [edi + 32], GAME_SIZE      ; 20 MB
-    mov dword [edi + 40], KERNEL_PHYS_BASE
-    mov dword [edi + 48], KERNEL_SIZE    ; 50 MB
+    mov dword [edi+0], 0x832A0000 ; vga_addr low  (0xFFFFFFFF832A0000)
+    mov dword [edi+4], 0xFFFFFFFF ; vga_addr high
+    mov dword [edi+8], 320 ; width
+    mov dword [edi+12], 200 ; height
+    mov dword [edi+16], 320 ; pitch
+    mov dword [edi+20], 8 ; bpp
+    mov dword [edi+24], GAME_PHYS_BASE ; 0x00400000
+    mov dword [edi+32], GAME_SIZE ; 20 MB
+    mov dword [edi+40], KERNEL_PHYS_BASE
+    mov dword [edi+48], KERNEL_SIZE ; 50 MB
     movzx eax, byte [boot_drive]
-    mov dword [edi + 56], eax            ; boot_drive
+    mov dword [edi+56], eax ; boot_drive
 
-    ; 2. Zero 5 Page Table Pages (20 KB) at 0x10000
+    ; zero 5 page table pages (20 KB) at 0x10000
     mov edi, PML4_BASE
     xor eax, eax
-    mov ecx, (5 * 4096) / 4
+    mov ecx, (5*4096)/4
     rep stosd
 
-    ; PML4[0]   -> PDPT_LOW  (0x11000)
+    ; PML4[0] -> PDPT_LOW (0x11000)
     ; PML4[511] -> PDPT_HIGH (0x12000)
-    mov dword [PML4_BASE + 0*8],   0x11003
-    mov dword [PML4_BASE + 511*8], 0x12003
+    mov dword [PML4_BASE +(0*8)], 0x11003
+    mov dword [PML4_BASE +(511*8)], 0x12003
 
     ; PDPT_LOW[0] -> PD_LOW (0x13000)
-    mov dword [0x11000 + 0*8],     0x13003
+    mov dword [0x11000+(0*8)], 0x13003
 
-    ; PD_LOW[0]: Temporary 0x000000..0x1FFFFF identity map for trampoline jump
-    mov dword [0x13000 + 0*8],     0x00000083
+    ; PD_LOW[0]: temporary 0x000000..0x1FFFFF identity map for trampoline jump
+    mov dword [0x13000+(0*8)], 0x00000083
 
-    ; PD_LOW[2..11]: 20 MB Game Slot (0x00400000..0x017FFFFF -> 10 x 2 MB pages)
-    mov edi, 0x13000 + (2 * 8)
+    ; PD_LOW[2..11]: 20 MB game Slot (0x00400000..0x017FFFFF -> 10 x 2 MB pages)
+    mov edi, 0x13000 + (2*8)
     mov eax, GAME_PHYS_BASE | 0x83
     mov ecx, 10
 .map_game:
@@ -281,7 +295,7 @@ pm32_entry:
     loop .map_game
 
     ; PDPT_HIGH[510] -> PD_HIGH (0x14000) (0xFFFFFFFF80000000)
-    mov dword [0x12000 + 510*8],   0x14003
+    mov dword [0x12000+510*8],   0x14003
 
     ; PD_HIGH[0..24]: 50 MB Higher-Half Kernel -> Phys 0x02000000..0x051FFFFF
     mov edi, 0x14000
@@ -319,9 +333,6 @@ pm32_entry:
     lgdt [gdt64_desc]
     jmp 0x08:long_mode_entry
 
-; ==============================================================================
-; 64-Bit Long Mode Entry
-; ==============================================================================
 [BITS 64]
 long_mode_entry:
     mov ax, 0x10
@@ -331,31 +342,28 @@ long_mode_entry:
     mov gs, ax
     mov ss, ax
 
-    ; Jump to the HIGHER-HALF alias of .higher_half (0xFFFFFFFF832083xx)
+    ; jump to the higher half alias of .higher_half (0xFFFFFFFF832083xx)
     mov rax, KERNEL_MMIO_VIRT + .higher_half
     jmp rax
 
 .higher_half:
-    ; Now executing in higher half! Safe to unmap low 0x000000..0x1FFFFF
+    ; now executing in higher half so it is now safe to unmap low 0x000000..0x1FFFFF
     mov qword [0xFFFFFFFF83213000], 0
     mov rax, cr3
-    mov cr3, rax                       ; Flush TLB
+    mov cr3, rax ; flush TLB
 
     mov rsp, KERNEL_VIRT_BASE + KERNEL_SIZE - 16
-    mov rdi, BOOT_INFO_VIRT            ; RDI = 0xFFFFFFFF835F0000
+    mov rdi, BOOT_INFO_VIRT ; RDI = 0xFFFFFFFF835F0000
     mov rax, KERNEL_VIRT_BASE
     jmp rax
 
-; ==============================================================================
-; Data & Descriptor Tables
-; ==============================================================================
-boot_drive:   db 0
-current_lba:  dd 0
+boot_drive: db 0
+current_lba: dd 0
 sectors_left: dd 0
 
-msg_a20:      db "RasterBox: A20 enable failed", 0
-msg_ram:      db "RasterBox: Need >= 82MB RAM", 0
-msg_disk:     db "RasterBox: Kernel disk read error", 0
+msg_a20: db "RasterBox: A20 enable failed", 0
+msg_ram: db "RasterBox: Need >= 82MB RAM", 0
+msg_disk: db "RasterBox: Kernel disk read error", 0
 
 align 4
 kernel_dap:
@@ -370,20 +378,20 @@ dap_lba:
 
 align 8
 gdt32:
-    dq 0x0000000000000000              ; 0x00: Null
-    dq 0x00CF9A000000FFFF              ; 0x08: 32-bit Code
-    dq 0x00CF92000000FFFF              ; 0x10: 32-bit Data
+    dq 0x0000000000000000 ; 0x00: null
+    dq 0x00CF9A000000FFFF ; 0x08: 32 bit code
+    dq 0x00CF92000000FFFF ; 0x10: 32 bit data
 gdt32_desc:
-    dw $ - gdt32 - 1
+    dw $-gdt32-1
     dd gdt32
 
 align 8
 gdt64:
-    dq 0x0000000000000000              ; 0x00: Null
-    dq 0x00AF9A000000FFFF              ; 0x08: 64-bit Code
-    dq 0x00CF92000000FFFF              ; 0x10: 64-bit Data
+    dq 0x0000000000000000 ; 0x00: null
+    dq 0x00AF9A000000FFFF ; 0x08: 64 bit code
+    dq 0x00CF92000000FFFF ; 0x10: 64 bit data
 gdt64_desc:
-    dw $ - gdt64 - 1
+    dw $-gdt64-1
     dd gdt64
 
-times 8192 - ($ - $$) db 0
+times 8192-($-$$) db 0
