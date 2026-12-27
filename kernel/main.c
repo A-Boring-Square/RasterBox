@@ -30,6 +30,7 @@ SOFTWARE.
 #include "panic.h"
 #include "timer.h"
 #include "gdt.h"
+#include "ata_driver.h"
 
 void kmain(void) {
     GdtInit();
@@ -54,6 +55,11 @@ void kmain(void) {
         );
         VGAFlip();
         TimerSleepMs(1500);
+    }
+
+    if (!AtaInit()) {
+        char msg[21] = "ATA DISK INIT FAILED";
+        KernelPanic(msg);
     }
 
     VGAClear(VGA_DRIVER_SYSTEM_COLOR_BLACK);

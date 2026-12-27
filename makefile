@@ -30,9 +30,11 @@ K_OBJS := \
 $(patsubst kernel/%.c,$(BUILD)/kernel_%.o,$(K_CSRC)) \
 $(patsubst kernel/%.asm,$(BUILD)/kernel_%.o,$(K_ASRC))
 
-.PHONY: all clean run debug usb
+.PHONY: all build clean run debug usb
 
-all: $(IMG)
+all: build
+
+build: $(IMG)
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -66,14 +68,6 @@ run: $(IMG)
 debug: $(IMG)
 	env -i DISPLAY="$$DISPLAY" WAYLAND_DISPLAY="$$WAYLAND_DISPLAY" XDG_RUNTIME_DIR="$$XDG_RUNTIME_DIR" HOME="$$HOME" PATH=/usr/local/bin:/usr/bin:/bin \
 	$(QEMU) -drive format=raw,file=$(IMG),if=ide -m 256M -vga std -s -S
-
-usb: $(IMG)
-ifndef DEV
-	$(error Specify target block device, e.g.: make usb DEV=/dev/sdX)
-endif
-	@echo "WARNING: This will overwrite $(DEV). Press Ctrl+C within 5 seconds to abort..."
-	@sleep 5
-	sudo dd if=$(IMG) of=$(DEV) bs=4M status=progress conv=fsync
 
 clean:
 	rm -rf $(BUILD)
