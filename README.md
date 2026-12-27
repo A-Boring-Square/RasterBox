@@ -15,9 +15,12 @@ The kernel contains all of the logic and menus for launching and playing games a
 The sdk alows anyone to make their own games
 and is meant to be simple to use while still being powerful with advanced users and is located in the `sdk` directory
 
+The `tools` directory contains various tools to ease developement of games
+and the operating system
+
 ## Building
 
-I have no plans or willpower to somehow  get this to build on Windows so use option 2
+I have no plans or willpower to somehow get this to build on Windows so use option 2
 
 #### Option 1
 On any Unix/POSIX-like system (Linux, macOS, BSD), run the following command with GNU make to build the OS image and launch it in QEMU: `make run`

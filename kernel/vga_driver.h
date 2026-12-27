@@ -24,6 +24,8 @@ SOFTWARE.
 #include <stdint.h>
 #include <stddef.h>
 
+
+
 /*
 the starting virtual address for the VGA display's MMIO slots
 */

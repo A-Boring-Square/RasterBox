@@ -26,10 +26,81 @@ SOFTWARE.
 
 
 
-void *memset(void *dst, int c, size_t n);
+#define KERNEL_HEAP_START 0xFFFFFFFF83800000ULL
+#define KERNEL_HEAP_SIZE 0x02000000ULL
 
-void *memcpy(void *__restrict dst, const void *__restrict src, size_t n);
+#define GAME_HEAP_START 0x0000000001A00000ULL
+#define GAME_HEAP_SIZE 0x01000000ULL
 
-void *memmove(void *dst, const void *src, size_t n);
+void *MemSet(void *dst, int c, size_t n);
 
-int memcmp(const void *s1, const void *s2, size_t n);
+void *MemCopy(void *__restrict dst, const void *__restrict src, size_t n);
+
+void *MemMove(void *dst, const void *src, size_t n);
+
+int MemCompare(const void *s1, const void *s2, size_t n);
+
+/*
+sets up the heap for both
+the game heap and kernel heap
+*/
+void HeapInit(void);
+
+/*
+zeros the game heap
+*/
+void GameHeapReset(void);
+
+/*
+allocate memory on the kernel heap
+only works in ring 0
+returns `NULL` on failure
+*/
+void *KMalloc(size_t size);
+
+/*
+*/
+void *KCalloc(size_t count, size_t size);
+
+/*
+*/
+void *KRealloc(void *ptr, size_t new_size);
+
+/*
+free memory on the kernel heap
+only works in ring 0
+*/
+void KFree(void *ptr);
+
+/*
+allocate memory on the game heap
+both the kernel and game can call this
+returns `NULL` on failure
+*/
+void *GMalloc(size_t size);
+
+/*
+*/
+void *GCalloc(size_t count, size_t size);
+
+/*
+*/
+void *GRealloc(void *ptr, size_t new_size);
+
+/*
+free memory on the game heap
+both the kernel and game can call this
+*/
+void  GFree(void *ptr);
+
+/*
+returns how much free space is
+available on the kernel heap
+*/
+size_t KernelHeapFreeBytes(void);
+
+/*
+returns how much free space is
+available on the game heap
+*/
+size_t GameHeapFreeBytes(void);

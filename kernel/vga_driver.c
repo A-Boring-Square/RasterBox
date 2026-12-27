@@ -26,6 +26,8 @@ SOFTWARE.
 #include "memory.h"
 #include "port_io.h"
 
+
+
 static volatile uint8_t *const vga_vram = (volatile uint8_t*)VGA_DRIVER_VGA_MEMORY_START;
 static uint8_t backbuffer[VGA_WIDTH * VGA_HEIGHT];
 
@@ -182,7 +184,13 @@ void VGAResetSystemPalette(void) {
 }
 
 void VGASetFont(const VgaFont *font) {
-    if (!font || !font->glyphs || font->char_count == 0 || font->width == 0 || font->height == 0) {
+    if (
+        !font ||
+        !font->glyphs ||
+        font->char_count == 0 ||
+        font->width == 0 ||
+        font->height == 0
+    ) {
         return;
     }
 
@@ -202,7 +210,7 @@ void VGAInit(void) {
 }
 
 void VGAClear(uint8_t color) {
-    memset(backbuffer, color, sizeof(backbuffer));
+    MemSet(backbuffer, color, sizeof(backbuffer));
 }
 
 void VGAFlip(void) {
@@ -240,7 +248,7 @@ void VGADrawRect(int x, int y, int w, int h, uint8_t color) {
     // clip once against screen edges
     int x0 = x < 0 ? 0 : x;
     int y0 = y < 0 ? 0 : y;
-    int x1 = (x + w > VGA_WIDTH)  ? VGA_WIDTH  : (x + w);
+    int x1 = (x + w > VGA_WIDTH) ? VGA_WIDTH : (x + w);
     int y1 = (y + h > VGA_HEIGHT) ? VGA_HEIGHT : (y + h);
 
     int clipped_w = x1 - x0;
@@ -254,7 +262,7 @@ void VGADrawRect(int x, int y, int w, int h, uint8_t color) {
     uint8_t *row_ptr = &backbuffer[y0 * VGA_WIDTH + x0];
     
     for (int row = 0; row < clipped_h; row++) {
-        memset(row_ptr, color, (size_t)clipped_w);
+        MemSet(row_ptr, color, (size_t)clipped_w);
         row_ptr += VGA_WIDTH;
     }
 }
