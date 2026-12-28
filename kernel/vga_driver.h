@@ -130,7 +130,7 @@ void VGALoadPalette(const VgaColor *colors, uint8_t start_index, size_t count);
 /*
 reset the palette to the VGA driver system palette
 */
-void VGAResetSystemPallete(void);
+void VGAResetSystemPalette(void);
 
 /*
 replace the active bitmap font used by `VGADrawChar`, `VGADrawText`, and `VGADrawTextCentered`

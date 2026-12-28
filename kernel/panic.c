@@ -29,7 +29,7 @@ noreturn void KernelPanic(const char *msg) {
     // disable hardware interrupts immediately so nothing preempts the panic screen
     __asm__ volatile ("cli");
 
-    // re initialize VGA mode X & system palette in case a game or driver altered them
+    // reinitialize VGA mode X & system palette in case a game or driver altered them
     VGAInit();
     VGAClear(VGA_DRIVER_SYSTEM_COLOR_BLACK);
 

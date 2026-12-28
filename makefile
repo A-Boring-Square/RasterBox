@@ -6,9 +6,14 @@ QEMU := /usr/bin/qemu-system-x86_64
 # Directories & Outputs
 BUILD := build
 IMG := $(BUILD)/rasterbox.img
+OS_BIN := $(BUILD)/os.bin
 KERNEL := $(BUILD)/kernel.bin
 STAGE1 := $(BUILD)/stage1.bin
 STAGE2 := $(BUILD)/stage2.bin
+
+# Optional list of cartridge specs to pack during `make build`
+# Example: make run GAMES="games/pong.bin:PONG:A-BORING-SQUARE"
+GAMES ?=
 
 CFLAGS := \
 --target=x86_64-none-elf -std=c11 -O2 -ffreestanding \
@@ -30,11 +35,14 @@ K_OBJS := \
 $(patsubst kernel/%.c,$(BUILD)/kernel_%.o,$(K_CSRC)) \
 $(patsubst kernel/%.asm,$(BUILD)/kernel_%.o,$(K_ASRC))
 
-.PHONY: all build clean run debug usb
+.PHONY: all build release clean run debug
 
 all: build
 
 build: $(IMG)
+
+release: $(OS_BIN)
+	@echo "[RasterBox] Built standalone release binary: $(OS_BIN)"
 
 $(BUILD):
 	mkdir -p $(BUILD)
@@ -56,9 +64,11 @@ $(STAGE2): boot/stage2.asm $(KERNEL) | $(BUILD)
 	@echo "[RasterBox] Kernel size: $$(wc -c < $(KERNEL)) bytes ($(SECTORS) sectors)"
 	$(NASM) -f bin -DKERNEL_SECTORS=$(SECTORS) $< -o $@
 
-$(IMG): $(STAGE1) $(STAGE2) $(KERNEL)
+$(OS_BIN): $(STAGE1) $(STAGE2) $(KERNEL)
 	cat $(STAGE1) $(STAGE2) $(KERNEL) > $@
-	truncate -s 64M $@
+
+$(IMG): $(OS_BIN) tools/mkfs.py
+	python3 tools/mkfs.py make-disk $(OS_BIN) $@ $(GAMES)
 	@echo "[RasterBox] Built bootable image: $@"
 
 run: $(IMG)

@@ -20,9 +20,26 @@
 
 [BITS 64]
 section .text
-global Irq0TimerStub
-extern TimerTickHandler
 
+global IsrDefaultExceptionStub
+global Irq0TimerStub
+global Irq1KeyboardStub
+global Irq12MouseStub
+
+extern ExceptionDefaultHandler
+extern TimerTickHandler
+extern KeyboardIrqHandler
+extern MouseIrqHandler
+
+; CPU exception catch all stub (vectors 0..31)
+IsrDefaultExceptionStub:
+    cli
+    call ExceptionDefaultHandler
+.hang:
+    hlt
+    jmp .hang
+
+; IRQ0: PIT system timer (vector 32)
 Irq0TimerStub:
     push rax
     push rcx
@@ -37,6 +54,64 @@ Irq0TimerStub:
     push r11
 
     call TimerTickHandler
+
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rbx
+    pop rdx
+    pop rcx
+    pop rax
+    iretq
+
+
+; IRQ1: PS/2 keyboard controller (vector 33)
+Irq1KeyboardStub:
+    push rax
+    push rcx
+    push rdx
+    push rbx
+    push rbp
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+
+    call KeyboardIrqHandler
+
+    pop r11
+    pop r10
+    pop r9
+    pop r8
+    pop rdi
+    pop rsi
+    pop rbp
+    pop rbx
+    pop rdx
+    pop rcx
+    pop rax
+    iretq
+
+Irq12MouseStub:
+    push rax
+    push rcx
+    push rdx
+    push rbx
+    push rbp
+    push rsi
+    push rdi
+    push r8
+    push r9
+    push r10
+    push r11
+
+    call MouseIrqHandler
 
     pop r11
     pop r10
