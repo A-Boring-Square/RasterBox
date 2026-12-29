@@ -26,11 +26,11 @@ SOFTWARE.
 
 
 
-// Segment Selectors
+// segment selectors
 #define GDT_NULL_SEL 0x00
 #define GDT_KERNEL_CODE_SEL 0x08
 #define GDT_KERNEL_DATA_SEL 0x10
-#define GDT_USER_DATA_SEL 0x18 // placed before User Code for x86_64 SYSRET compatibility
+#define GDT_USER_DATA_SEL 0x18 // placed before user code for x86_64 SYSRET compatibility
 #define GDT_USER_CODE_SEL 0x20
 #define GDT_TSS_SEL 0x28 // 16 byte system descriptor (occupies 0x28 and 0x30)
 
@@ -46,6 +46,6 @@ void GdtInit(void);
 
 /*
 update the ring 0 kernel stack pointer (RSP0) stored in the TSS
-called before entering Ring 3 so interrupts/syscalls land on a clean kernel stack
+called before entering ring 3 so interrupts/syscalls land on a clean kernel stack
 */
 void GdtSetKernelStack(uint64_t rsp0);

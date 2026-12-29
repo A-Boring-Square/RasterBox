@@ -6,7 +6,7 @@ SECTIONS {
     . = KERNEL_VMA;
 
     .text : {
-        *(.text.entry)   /* Places _start from entry.s at exact byte offset 0x0 */
+        *(.text.entry) /* Places _start from entry.s at exact byte offset 0x0 */
         *(.text*)
     }
 

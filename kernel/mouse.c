@@ -25,9 +25,9 @@ SOFTWARE.
 #include "vga_driver.h"
 #include "memory.h"
 
-#define PS2_DATA_PORT    0x60
-#define PS2_STATUS_PORT  0x64
-#define PS2_CMD_PORT     0x64
+#define PS2_DATA_PORT 0x60
+#define PS2_STATUS_PORT 0x64
+#define PS2_CMD_PORT 0x64
 
 extern void Irq12MouseStub(void);
 
@@ -133,9 +133,9 @@ void MouseIrqHandler(void) {
             CursorY = new_y;
 
             bool btns[MOUSE_BTN_COUNT] = {
-                (flags & 0x01) != 0, // Left
-                (flags & 0x02) != 0, // Right
-                (flags & 0x04) != 0, // Middle
+                (flags & 0x01) != 0, // left
+                (flags & 0x02) != 0, // right
+                (flags & 0x04) != 0, // middle
             };
 
             for (int i = 0; i < MOUSE_BTN_COUNT; i++) {
@@ -175,8 +175,8 @@ void MouseClearState(void) {
     DeltaY = 0;
     ScrollDelta = 0;
     PacketCycle = 0;
-    MemSet((void *)ButtonDown, 0, sizeof(ButtonDown));
-    MemSet((void *)ButtonPressedEdge, 0, sizeof(ButtonPressedEdge));
+    MemSet((void*)ButtonDown, 0, sizeof(ButtonDown));
+    MemSet((void*)ButtonPressedEdge, 0, sizeof(ButtonPressedEdge));
 }
 
 void MouseInit(void) {

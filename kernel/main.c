@@ -25,6 +25,7 @@ SOFTWARE.
 #include <stdbool.h>
 
 #include "bootinfo.h"
+#include "loader.h"
 #include "mouse.h"
 #include "vga_driver.h"
 #include "memory.h"
@@ -36,6 +37,7 @@ SOFTWARE.
 #include "ata_driver.h"
 #include "fs.h"
 #include "shell.h"
+#include "loader.h"
 
 void kmain(void) {
     // run heap self test first before initializing any hardware drivers
@@ -46,9 +48,11 @@ void kmain(void) {
         KernelPanic(msg);
     }
 
-    // initialize GDT, IDT, PIT timer, PS/2 keyboard, and VGA mode X
+    // initialize GDT, IDT, PIT timer, PS/2 keyboard,
+    // game loader and VGA mode X
     GdtInit();
     IdtInit();
+    LoaderInit();
     TimerInit();
     KeyboardInit();
     MouseInit();

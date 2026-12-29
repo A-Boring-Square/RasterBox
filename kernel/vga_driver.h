@@ -88,16 +88,16 @@ typedef struct __attribute__((packed)) {
 
 /*
 bitmap font descriptor for custom program fonts
-each character glyph is stored row-by-row (1 byte per row for widths <= 8,
+each character glyph is stored row by row (1 byte per row for widths <= 8,
 or ceil(width / 8) bytes per row for wider glyphs)
 */
 typedef struct {
-    const uint8_t *glyphs; // Pointer to raw 1-bpp glyph bitmap data
-    uint8_t first_char; // First ASCII character code in the table (e.g., 32 for ' ')
-    uint8_t char_count; // Number of characters included (e.g., 64 or 96)
-    uint8_t width; // Glyph width in pixels (e.g., 8)
-    uint8_t height; // Glyph height in pixels (e.g., 8 or 16)
-    uint8_t uppercase_only; // If 1, folds 'a'-'z' to 'A'-'Z' automatically
+    const uint8_t *glyphs; // pointer to raw 1 bpp glyph bitmap data
+    uint8_t first_char; // first ASCII character code in the table (e.g., 32 for ' ')
+    uint8_t char_count; // number of characters included (e.g., 64 or 96)
+    uint8_t width; // glyph width in pixels (e.g., 8)
+    uint8_t height; // glyph height in pixels (e.g., 8 or 16)
+    uint8_t uppercase_only; // if 1, folds 'a'-'z' to 'A'-'Z' automatically
 } VgaFont;
 
 /*

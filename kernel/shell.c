@@ -24,6 +24,7 @@ SOFTWARE.
 #include <stdbool.h>
 
 #include "shell.h"
+#include "loader.h"
 #include "vga_driver.h"
 #include "keyboard.h"
 #include "mouse.h"
@@ -39,7 +40,7 @@ SOFTWARE.
 #define LIST_WIDTH 282
 #define ROW_HEIGHT 21
 
-// scrollbar eeometry (right of game list when game_count > VISIBLE_ROWS)
+// scrollbar geometry (right of game list when game_count > VISIBLE_ROWS)
 #define SCROLLBAR_X 300
 #define SCROLLBAR_Y LIST_START_Y
 #define SCROLLBAR_W 6
@@ -114,7 +115,7 @@ static void SystemShutdown(void) {
     outw(0xB004, 0x2000);
     outw(0x4004, 0x3400); // VirtualBox ACPI shutdown port
 
-    // fallback screen for real legacy hardware without ACPI soft off
+    // fallback screen for real hardware without ACPI soft off
     VGAClear(VGA_DRIVER_SYSTEM_COLOR_BLACK);
     VGADrawTextCentered(
         VGA_DISPLAY_CENTER_WIDTH,
@@ -170,7 +171,6 @@ static bool IsPointInRect(int px, int py, int rx, int ry, int rw, int rh) {
 }
 
 static void DrawHeaderAndFrame(bool show_sysinfo, int mx, int my) {
-    // outer arcade cabinet frame
     VGADrawRect(4, 4, VGA_WIDTH - 8, 2, VGA_DRIVER_SYSTEM_COLOR_CYAN);
     VGADrawRect(
         4,
@@ -188,7 +188,6 @@ static void DrawHeaderAndFrame(bool show_sysinfo, int mx, int my) {
         VGA_DRIVER_SYSTEM_COLOR_CYAN
     );
 
-    // top banner bar
     VGADrawRect(6, 6, VGA_WIDTH - 12, 26, VGA_DRIVER_SYSTEM_COLOR_SLATE);
     VGADrawText(
         14,
@@ -198,7 +197,6 @@ static void DrawHeaderAndFrame(bool show_sysinfo, int mx, int my) {
         VGA_DRIVER_SYSTEM_COLOR_TRANSPARENT
     );
 
-    // tab toggle pill on top right
     bool tab_hover = IsPointInRect(
         mx,
         my,
@@ -216,7 +214,6 @@ static void DrawHeaderAndFrame(bool show_sysinfo, int mx, int my) {
         VGA_DRIVER_SYSTEM_COLOR_TRANSPARENT
     );
 
-    // quit / shutdown button on far top right
     bool quit_hover = IsPointInRect(
         mx,
         my,
@@ -395,6 +392,20 @@ static void ShowStatusBanner(const char *title, const char *subtitle, uint8_t ti
     VGAFlip();
 }
 
+static void IntToStr(int val, char *buf) {
+    if (val < 0) {
+        buf[0] = '-';
+        // cast to uint64_t before negating to safely handle INT_MIN
+        uint64_t abs_val = (uint64_t)(-(int64_t)val);
+        UintToStr(abs_val, buf + 1);
+    }
+
+    else {
+        UintToStr((uint64_t)val, buf);
+    }
+}
+
+
 static void OnGameSelected(uint32_t index) {
     const RasterMetaEntry *meta = FsGetMetaEntry(index);
 
@@ -413,27 +424,45 @@ static void OnGameSelected(uint32_t index) {
     if (!FsLoadGame(index, &header)) {
         ShowStatusBanner(
             "LOAD FAILED",
-            "Invalid or corrupt cartridge",
+            "Invalid or corrupt cartridge and/or file system",
             VGA_DRIVER_SYSTEM_COLOR_RED
         );
         TimerSleepMs(1500);
         return;
     }
 
-    // cartridge binary is now loaded at 0x00400000; game runner will jump here later
     ShowStatusBanner(
         "Cartridge Loaded",
         meta->title,
         VGA_DRIVER_SYSTEM_COLOR_GREEN
     );
-    TimerSleepMs(1200);
+    TimerSleepMs(800);
 
-    // clean up state before returning to the menu
-    VGAResetSystemPalette();
-    VGAResetSystemFont();
-    GameHeapReset();
-    KeyboardClearState();
-    MouseClearState();
+    int exit_code = 0;
+    LoaderResult res = LoaderRunGame(&exit_code);
+
+    char sub_msg[48] = "Exit code: ";
+    char code_buf[16];
+    IntToStr(exit_code, code_buf);
+    StrAppend(sub_msg, code_buf, sizeof(sub_msg));
+
+    if (res == LOADER_RESULT_FAULTED) {
+        ShowStatusBanner(
+            "CARTRIDGE CRASHED",
+            sub_msg,
+            VGA_DRIVER_SYSTEM_COLOR_RED
+        );
+        TimerSleepMs(1500);
+    }
+
+    else if (exit_code != 0) {
+        ShowStatusBanner(
+            "Cartridge exited with non zero exit code",
+            sub_msg,
+            VGA_DRIVER_SYSTEM_COLOR_GOLD
+        );
+        TimerSleepMs(1200);
+    }
 }
 
 void StartGraphicalShell(void) {

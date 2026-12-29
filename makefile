@@ -11,7 +11,7 @@ KERNEL := $(BUILD)/kernel.bin
 STAGE1 := $(BUILD)/stage1.bin
 STAGE2 := $(BUILD)/stage2.bin
 
-# Optional list of cartridge specs to pack during `make build`
+# optional list of cartridge specs to pack during build
 # Example: make run GAMES="games/pong.bin:PONG:A-BORING-SQUARE"
 GAMES ?=
 
@@ -28,18 +28,17 @@ LDFLAGS := \
 --oformat=binary \
 -z max-page-size=0x1000
 
-# Automatically discover all kernel C and ASM sources
 K_CSRC := $(wildcard kernel/*.c)
 K_ASRC := $(wildcard kernel/*.asm)
 K_OBJS := \
-$(patsubst kernel/%.c,$(BUILD)/kernel_%.o,$(K_CSRC)) \
-$(patsubst kernel/%.asm,$(BUILD)/kernel_%.o,$(K_ASRC))
+$(patsubst kernel/%.c,$(BUILD)/kernel_c_%.o,$(K_CSRC)) \
+$(patsubst kernel/%.asm,$(BUILD)/kernel_asm_%.o,$(K_ASRC))
 
-.PHONY: all build release clean run debug
+.PHONY: all image release clean run debug
 
-all: build
+all: image
 
-build: $(IMG)
+image: $(IMG)
 
 release: $(OS_BIN)
 	@echo "[RasterBox] Built standalone release binary: $(OS_BIN)"
@@ -47,10 +46,10 @@ release: $(OS_BIN)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/kernel_%.o: kernel/%.asm | $(BUILD)
+$(BUILD)/kernel_asm_%.o: kernel/%.asm | $(BUILD)
 	$(NASM) -f elf64 $< -o $@
 
-$(BUILD)/kernel_%.o: kernel/%.c | $(BUILD)
+$(BUILD)/kernel_c_%.o: kernel/%.c | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(KERNEL): $(K_OBJS) kernel/linker.ld
