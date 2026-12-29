@@ -27,6 +27,7 @@ SOFTWARE.
 #include "bootinfo.h"
 #include "loader.h"
 #include "mouse.h"
+#include "user_lib.h"
 #include "vga_driver.h"
 #include "memory.h"
 #include "panic.h"
@@ -57,6 +58,7 @@ void kmain(void) {
     KeyboardInit();
     MouseInit();
     VGAInit();
+    UserLibInit();
 
     // enable hardware interrupts now that GDT, IDT, IRQ0, and IRQ1 are ready
     __asm__ volatile ("sti");
